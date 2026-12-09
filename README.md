@@ -1,30 +1,76 @@
 # bdo-map-tiles
 
-Тайлы карты мира Black Desert Online для [bdo-sieges](https://github.com/exi66/bdo-sieges), собранные из файлов клиента игры (радарные картинки `rader_X_Y.dds`). Хостятся на GitHub Pages из ветки `gh-pages`:
+World map tiles of Black Desert Online, built from the game client, and a tool that pulls node borders out of it. Made
+for [bdo-sieges](https://github.com/exi66/bdo-sieges), usable by anything that needs a BDO map. Everything is read from
+your own game installation; the game files are never modified.
+
+Ready-made tiles are served by GitHub Pages (zoom 1–7, WebP); `version.json` holds the client version they were built from:
 
 ```
 https://exi66.github.io/bdo-map-tiles/{z}/{x}_{y}.webp
 ```
 
-Зумы 1–7, `version.json` — версия клиента, из которого собрано. Зум 7 — родное разрешение радара (100 игровых единиц на пиксель), глубже деталей в клиенте нет: для зума 8 карта растягивает зум 7 сама (`maxNativeZoom: 7`).
+## Using the tiles
 
-## Как обновить после патча
+They are 256 px tiles of the flat world map with the usual `{z}/{x}_{y}` naming, y growing south. Zoom 7 is the native
+resolution of the client's radar images (1 px = 1 m); there is nothing finer, so a viewer should stop at 7 and stretch
+(Leaflet: `maxNativeZoom: 7`). Tiles exist only where there is map, so a missing tile is open sea.
 
-Нужны Python 3.10+ и установленная игра (файлы только читаются):
+```js
+// Leaflet, flat map (L.CRS.Simple)
+L.tileLayer('https://exi66.github.io/bdo-map-tiles/{z}/{x}_{y}.webp', { noWrap: true, maxNativeZoom: 7 });
+```
+
+How game coordinates map to tile pixels is described at the top of `build.py`.
+
+## Requirements
+
+Python 3.10+ and an installed game.
 
 ```sh
 pip install -r requirements.txt
-python build.py --paz "C:/Pearlabyss/BlackDesert/Paz" --publish
 ```
 
-Это всё: скрипт читает `pad00000.meta` и PAZ-архивы сам (`bdopaz.py` — ICE-шифр, распаковка, список файлов), достаёт радарные картинки, режет их на тайлы в `tiles/` (около 8,5 тыс. файлов, 140 МБ, ~1 минута) и с `--publish` принудительно пушит их в ветку `gh-pages` (история тайлов не хранится). Без `--publish` ничего не отправляется — можно проверить `tiles/` локально.
+## Building the tiles
 
-Если после патча формат изменился и скрипт падает на чтении, смотрите `bdopaz.py`; за референсом — [BDO-PAZ-Browser](https://github.com/iSayZes/BDO-PAZ-Browser), там форматы описаны подробно.
+After a game patch, one command rebuilds the map. `--paz` is the game's `Paz` folder:
 
-## Сетка
+```sh
+python build.py --paz "C:/Pearlabyss/BlackDesert/Paz"             # build into tiles/ (about a minute)
+python build.py --paz "C:/Pearlabyss/BlackDesert/Paz" --publish   # build and publish to the gh-pages branch
+```
 
-Тайл зума 7 — это 2 × 2 сектора радара: сектор `(sx, sy)` лежит в тайле `x = (sx + 134) // 2`, `y = (140 − sy) // 2`. Смещение измерено по тайлам nodewar.gg, поэтому константы проекции в bdo-sieges (`src/lib/map/coordinates.ts`) не менялись и ноды, регионы и сохранённые метки совпадают с картой. Секторы с заглушками из `HIDDEN_SECTORS` и пустые рисуются морем.
+Without `--publish` nothing is sent anywhere, so you can look at `tiles/` first. With `--publish` the tiles are
+force-pushed to the `gh-pages` branch of `origin` (the tiles' history is not kept) and GitHub Pages serves them at the
+URL above. To host them yourself, use `tiles/` as it is.
 
-## Благодарности и права
+## Node borders
 
-Алгоритмы PAZ и список скрытых секторов — из [iSayZes/BDO-PAZ-Browser](https://github.com/iSayZes/BDO-PAZ-Browser) (MIT), который опирается на [kukdh1/PAZ-Unpacker](https://github.com/kukdh1/PAZ-Unpacker). Код — [MIT](LICENSE). Картинки (тайлы) — ресурсы игры, © Pearl Abyss; репозиторий — неофициальный инструмент для фанатского проекта.
+`nodes.py` extracts the borders of the Node War areas from the game and copies the ones you choose into the data files
+of bdo-sieges. It never chooses for you: the game holds many borders, among them old copies, so you look first and name
+the ones you want.
+
+1. Write every border of the client into a separate file (the project ignores it in git and leaves it out of the build):
+
+   ```sh
+   python nodes.py --paz "C:/Pearlabyss/BlackDesert/Paz" barriers --out ../bdo-sieges/src/data/dev/barriers.json
+   ```
+
+2. In bdo-sieges run `pnpm dev` and switch on the dev layer **«Барьеры игры (dev)»** (bottom left; the app's interface is
+   Russian). Borders are drawn with their names and can be filtered by name, area number (`обл.`) or node id (`нода`). A
+   label such as `17_new · обл. 13 · нода 622` is a hint taken from the game's tables, not a choice.
+
+3. Put the ones you want into the main file, `NODE_ID=BARRIER_NAME`:
+
+   ```sh
+   python nodes.py --paz "C:/Pearlabyss/BlackDesert/Paz" update 622=17_new 1338=21_new --file ../bdo-sieges/src/data/nodes.json
+   python nodes.py --paz "C:/Pearlabyss/BlackDesert/Paz" update 702=2_major_new --file ../bdo-sieges/src/data/siege-nodes.json
+   ```
+
+   If the node is already in the file only its polygon is replaced; if it is not, an entry is created. Nothing else in
+   the file changes. `--dry-run` shows what would happen without writing, `--simplify CM` thins out the points (by
+   default all are kept).
+
+## License
+
+The code is [MIT](LICENSE). The map images are game assets, © Pearl Abyss; this is an unofficial tool for a fan project.

@@ -8,10 +8,14 @@ radar images (`rader_X_Y.dds`, 128 px per 12,800-unit world sector) with bdopaz.
 tiles/{z}/{x}_{y}.webp for zooms 1-7 plus tiles/version.json. The game is only read.
 --publish force-pushes tiles/ to the gh-pages branch of `origin` (history is not kept).
 
-Grid (measured against nodewar.gg's tiles, so the siege map's game-to-pixel constants still hold):
-at zoom 7 one 256 px tile is 2 x 2 sectors; sector (sx, sy) lands in tile x = (sx + 134) // 2,
-y = (140 - sy) // 2. Zoom 7 is the radar's own resolution (the map stretches it for deeper zooms);
-every lower zoom is the one above halved. The sector layout and the HIDDEN_SECTORS cleanup list come from
+Grid. A world sector is 12,800 x 12,800 cm; the client's radar image of one is 128 x 128 px, so one pixel is 100 cm.
+That is zoom 7: a 256 px tile holds 2 x 2 sectors, sector (sx, sy) lands in tile x = (sx + 134) // 2, y = (140 - sy) // 2
+(x grows east, y grows south). The pixel of world (0, 0) is (17152, 18048) at zoom 7, (34304, 36096) at zoom 8, so with
+world x, z in cm the zoom 8 pixel is (34304 + x / 50, 36096 - z / 50): exactly what bdo-sieges (`gameToPixel`) uses. The
+origin was measured against the tiles bdo-sieges used before (nodewar.gg), which are the same radar images in the same
+place. Zoom 7 is the radar's own resolution; the map stretches it for deeper zooms. Every lower zoom is the one above
+halved. A tile with at least one visible sector is written; a sector without an image, and the HIDDEN_SECTORS (radar
+images that hold placeholder art or junk), show open sea. The sector layout and the HIDDEN_SECTORS list come from
 iSayZes/BDO-PAZ-Browser (MIT, (c) 2026 SayZes).
 """
 from __future__ import annotations
