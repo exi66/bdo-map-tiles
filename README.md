@@ -47,7 +47,7 @@ URL above. To host them yourself, use `tiles/` as it is.
 ## Own server
 
 After each publish a GitHub workflow (`.github/workflows/image.yml`) packs the tiles into the image
-`ghcr.io/exi66/bdo-map-tiles:latest`: nginx on port 80, with longer browser caching than GitHub Pages. With the secrets `DOKPLOY_API_KEY` and `DOKPLOY_URL`
+`ghcr.io/exi66/bdo-map-tiles:latest`: nginx on port 80, with longer browser caching than GitHub Pages. A missing tile is open sea: the server answers with one shared tile of the sea colour. With the secrets `DOKPLOY_API_KEY` and `DOKPLOY_URL`
 and the variable `DOKPLOY_APP_ID` it then asks Dokploy to redeploy the application.
 
 ## Node borders
