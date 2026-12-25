@@ -32,8 +32,8 @@ jobs:
               access_log off;
               server_tokens off;
 
-              # Only the tiles and version.json: no pages of nginx, a plain "not found" for everything else.
-              error_page 403 404 @missing;
+              # Only the tiles and version.json: no pages of nginx, a JSON 404 for everything else.
+              error_page 403 404 405 =404 @missing;
 
               # Tiles change only with a game patch: the browser keeps them for a day, then shows the old one while it
               # checks.
@@ -48,14 +48,17 @@ jobs:
               }
 
               location = / {
-                  return 404 "not found";
+                  return 404;
               }
 
               # Open sea is asked for as often as a tile, so its 404 is kept too.
               location @missing {
                   add_header Cache-Control "public, max-age=86400, stale-while-revalidate=2592000" always;
                   add_header Access-Control-Allow-Origin "*" always;
-                  return 404 "not found";
+                  # No types: otherwise the answer to a missing tile would be called image/webp.
+                  types { }
+                  default_type application/json;
+                  return 404 '{"code":404,"message":"Not found."}';
               }
           }
           EOF
