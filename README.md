@@ -44,6 +44,12 @@ Without `--publish` nothing is sent anywhere, so you can look at `tiles/` first.
 force-pushed to the `gh-pages` branch of `origin` (the tiles' history is not kept) and GitHub Pages serves them at the
 URL above. To host them yourself, use `tiles/` as it is.
 
+## Own server
+
+After each publish a GitHub workflow (`.github/workflows/image.yml`) packs the tiles into the image
+`ghcr.io/exi66/bdo-map-tiles:latest`: nginx on port 80, with longer browser caching than GitHub Pages. With the secrets `DOKPLOY_API_KEY` and `DOKPLOY_URL`
+and the variable `DOKPLOY_APP_ID` it then asks Dokploy to redeploy the application.
+
 ## Node borders
 
 `nodes.py` extracts the borders of the Node War areas from the game and copies the ones you choose into the data files
