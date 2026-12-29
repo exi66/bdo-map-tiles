@@ -14,7 +14,7 @@ https://exi66.github.io/bdo-map-tiles/{z}/{x}_{y}.webp
 
 They are 256 px tiles of the flat world map with the usual `{z}/{x}_{y}` naming, y growing south. Zoom 7 is the native
 resolution of the client's radar images (1 px = 1 m); there is nothing finer, so a viewer should stop at 7 and stretch
-(Leaflet: `maxNativeZoom: 7`). Tiles exist only where there is map, so a missing tile is open sea.
+(Leaflet: `maxNativeZoom: 7`). Open sea has plain tiles of its own over the whole area bdo-sieges can show; a missing tile further out is open sea too.
 
 ```js
 // Leaflet, flat map (L.CRS.Simple)

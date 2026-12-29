@@ -38,7 +38,7 @@ jobs:
               # Tiles change only with a game patch: the browser keeps them for a day, then shows the old one while it
               # checks.
               location ~ \.webp$ {
-                  # Open sea has no tiles of its own: one shared tile stands in for all of it.
+                  # Outside the built area there are no tiles: one shared sea tile stands in for them.
                   try_files $uri /sea.webp;
                   add_header Cache-Control "public, max-age=86400, stale-while-revalidate=2592000";
                   add_header Access-Control-Allow-Origin "*";

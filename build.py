@@ -14,8 +14,8 @@ That is zoom 7: a 256 px tile holds 2 x 2 sectors, sector (sx, sy) lands in tile
 world x, z in cm the zoom 8 pixel is (34304 + x / 50, 36096 - z / 50): exactly what bdo-sieges (`gameToPixel`) uses. The
 origin was measured against the tiles bdo-sieges used before (nodewar.gg), which are the same radar images in the same
 place. Zoom 7 is the radar's own resolution; the map stretches it for deeper zooms. Every lower zoom is the one above
-halved. A tile with at least one visible sector is written; a sector without an image, and the HIDDEN_SECTORS (radar
-images that hold placeholder art or junk), show open sea. The sector layout and the HIDDEN_SECTORS list come from
+halved. A sector without an image, and the HIDDEN_SECTORS (radar images that hold placeholder art or junk), show open
+sea; the rest of the viewable area is filled with plain sea tiles. The sector layout and the HIDDEN_SECTORS list come from
 iSayZes/BDO-PAZ-Browser (MIT, (c) 2026 SayZes).
 """
 from __future__ import annotations
@@ -27,6 +27,7 @@ import os
 import random
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -45,6 +46,8 @@ MIN_ZOOM, NATIVE_ZOOM = 1, 7
 SECTOR_PX, TILE_PX = 128, 256
 X_SHIFT, Y_SHIFT = 134, 140  # sector (sx, sy) -> tile ((sx + X_SHIFT) // 2, (Y_SHIFT - sy) // 2)
 SEA = (30, 54, 56)
+# The area a viewer can show (bdo-sieges: MAX_BOUNDS) in zoom-7 pixels; all of it gets tiles, open sea included.
+VIEW_WIDTH, VIEW_HEIGHT = 32000, 30720
 QUALITY = 82
 
 RADAR = re.compile(
@@ -111,6 +114,24 @@ def render_parent(job) -> int:
     return 1
 
 
+def fill_sea() -> int:
+    """A sea tile wherever the view has no map: GitHub Pages cannot answer a missing tile with a shared one."""
+    buffer = io.BytesIO()
+    Image.new("RGB", (TILE_PX, TILE_PX), SEA).save(buffer, "WEBP", lossless=True)
+    sea, added = buffer.getvalue(), 0
+    for z in range(MIN_ZOOM, NATIVE_ZOOM + 1):
+        folder = TILES / str(z)
+        folder.mkdir(parents=True, exist_ok=True)
+        size = TILE_PX << (NATIVE_ZOOM - z)  # a tile of this zoom in zoom-7 pixels
+        for x in range(-(-VIEW_WIDTH // size)):
+            for y in range(-(-VIEW_HEIGHT // size)):
+                tile = folder / f"{x}_{y}.webp"
+                if not tile.exists():
+                    tile.write_bytes(sea)
+                    added += 1
+    return added
+
+
 def run_jobs(pool: ProcessPoolExecutor, fn, jobs: list, label: str) -> None:
     start = time.time()
     for done, _ in enumerate(pool.map(fn, jobs, chunksize=16), 1):
@@ -124,7 +145,11 @@ def publish() -> None:
         ["git", "remote", "get-url", "origin"], cwd=ROOT, check=True, capture_output=True, text=True
     ).stdout.strip()
     pub = CACHE / "publish"
-    shutil.rmtree(pub, ignore_errors=True)
+    if pub.exists():
+        # git keeps its objects read-only, and Windows does not delete such files.
+        for f in pub.rglob("*"):
+            f.chmod(stat.S_IWRITE | stat.S_IREAD)
+        shutil.rmtree(pub)
     shutil.copytree(TILES, pub)
     (pub / ".nojekyll").write_text("")
 
@@ -184,6 +209,7 @@ def main() -> int:
             level = {(x // 2, y // 2) for x, y in level}
             run_jobs(pool, render_parent, [(z, x, y) for x, y in sorted(level)], f"zoom {z}")
 
+    print(f"sea: {fill_sea():,} tiles")
     (TILES / "version.json").write_text(json.dumps({"client": version}) + "\n")
     files = list(TILES.rglob("*.webp"))
     size = sum(f.stat().st_size for f in files)
