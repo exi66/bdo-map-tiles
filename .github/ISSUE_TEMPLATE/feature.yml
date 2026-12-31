@@ -1,0 +1,14 @@
+name: Idea or question
+description: Something to add, or how to use the tiles
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it is for

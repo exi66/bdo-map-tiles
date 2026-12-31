@@ -1,7 +1,7 @@
 # bdo-map-tiles
 
 World map tiles of Black Desert Online, built from the game client, and a tool that pulls node borders out of it. Made
-for [bdo-sieges](https://github.com/exi66/bdo-sieges), usable by anything that needs a BDO map. Everything is read from
+for [bdo-tools](https://github.com/exi66/bdo-tools), usable by anything that needs a BDO map. Everything is read from
 your own game installation; the game files are never modified.
 
 Ready-made tiles are served by GitHub Pages (zoom 1–7, WebP); `version.json` holds the client version they were built from:
@@ -14,7 +14,7 @@ https://exi66.github.io/bdo-map-tiles/{z}/{x}_{y}.webp
 
 They are 256 px tiles of the flat world map with the usual `{z}/{x}_{y}` naming, y growing south. Zoom 7 is the native
 resolution of the client's radar images (1 px = 1 m); there is nothing finer, so a viewer should stop at 7 and stretch
-(Leaflet: `maxNativeZoom: 7`). Open sea has plain tiles of its own over the whole area bdo-sieges can show; a missing tile further out is open sea too.
+(Leaflet: `maxNativeZoom: 7`). Open sea has plain tiles of its own over the whole area the bdo-tools map can show; a missing tile further out is open sea too.
 
 ```js
 // Leaflet, flat map (L.CRS.Simple)
