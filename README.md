@@ -59,23 +59,59 @@ the ones you want.
 1. Write every border of the client into a separate file (the project ignores it in git and leaves it out of the build):
 
    ```sh
-   python nodes.py --paz "C:/Pearlabyss/BlackDesert/Paz" barriers --out ../bdo-sieges/src/data/dev/barriers.json
+   python nodes.py --paz "C:/Pearlabyss/BlackDesert/Paz" barriers --out ../bdo-tools/apps/web/public/sieges/borders.json --simplify 200
    ```
 
-2. In bdo-sieges run `pnpm dev` and switch on the dev layer **«Барьеры игры (dev)»** (bottom left; the app's interface is
-   Russian). Borders are drawn with their names and can be filtered by name, area number (`обл.`) or node id (`нода`). A
-   label such as `17_new · обл. 13 · нода 622` is a hint taken from the game's tables, not a choice.
+2. The siege map of bdo-tools shows that file as the layer «Game borders», for everybody: borders are drawn with the
+   names of their nodes and territories, and kinds are switched in the layers menu. A label is a hint taken from the
+   game's tables, not a choice.
 
 3. Put the ones you want into the main file, `NODE_ID=BARRIER_NAME`:
 
    ```sh
-   python nodes.py --paz "C:/Pearlabyss/BlackDesert/Paz" update 622=17_new 1338=21_new --file ../bdo-sieges/src/data/nodes.json
-   python nodes.py --paz "C:/Pearlabyss/BlackDesert/Paz" update 702=2_major_new --file ../bdo-sieges/src/data/siege-nodes.json
+   python nodes.py --paz "C:/Pearlabyss/BlackDesert/Paz" update 622=17_new 1338=21_new --file ../bdo-tools/apps/web/src/sieges/data/nodes.json
+   python nodes.py --paz "C:/Pearlabyss/BlackDesert/Paz" update 702=2_major_new --file ../bdo-tools/apps/web/src/sieges/data/siege-nodes.json
    ```
 
    If the node is already in the file only its polygon is replaced; if it is not, an entry is created. Nothing else in
    the file changes. `--dry-run` shows what would happen without writing, `--simplify CM` thins out the points (by
    default all are kept).
+
+## Region grids
+
+Besides the walls (`*.barrier`), the client marks zones on grids: `gamecommondata/binary/worldmap*typedata*.bss` and
+`*siegeregionforconquest.bss`. A territory war zone that has no barrier of its own can be taken from there.
+
+Format: a 16-byte header (`PABR`), then one byte per cell, 2176 x 1984 cells of 16 m, rows from the south. In game
+coordinates (cm), for `worldmapmajorsiegeregiontypedata.bss`:
+
+```
+x = -160 * 12800 + column * 1600 + 17600
+y =  -88 * 12800 + row * 1600
+```
+
+The `+ 17600` (11 cells) is measured, not documented anywhere: with it the territory barriers of Serendia, Calpheon and
+Valencia lie on their zones (88-98 % of the barrier inside), without it only 51-85 %. Check it again after a patch, and
+before using another grid: it was measured for this one only (`nodes.py` reads the Node War grid without it, for hints).
+
+| Grid | What the values look like (client 3498) |
+| --- | --- |
+| `worldmapmajorsiegeregiontypedata.bss`, `worldmapmajorsiegeterritorytypedata.bss` | Territory war: 1 Serendia, 2 Calpheon, 4 Valencia; 255 none. No zone was found for Balenos or Mediah |
+| `worldmapsiegeregionforconquest.bss` | Node War areas, 39 values |
+| `worldmapoceansiegeregionforconquest.bss` | Naval war areas, 19 values |
+| `worldmapterritorytypedata.bss`, `worldmapterritorytypedataforconquest.bss` | Territories of the world, 16 and 11 values |
+| `worldmapfieldtypedata.bss` | Field types, 12 values |
+
+Only the first row has been checked against the map; the rest are named after their files. Other walls are in
+`gamecommondata/edaniabarrier/` and `gamecommondata/hardcorechannelbarrier/`.
+
+### Serendia Territory
+
+The territory war grid has a Serendia zone, but it looks out of date, so the outline in bdo-tools
+(`siege-nodes.json`, node 300) is not traced from it. It is three parts: the barrier `1_major_new` in the north-west, the
+barrier `12_new` in the middle, around the castle, and the eastern part as drawn on nwstats.ru (approximate: they mark it
+as taken from a screenshot). nwstats pixels become game coordinates by `x = (px - 68600) * 25`,
+`y = (72200 - py) * 25`. The game has no waypoint for node 300; its location (1700, -98400) is from nwstats too.
 
 ## License
 
